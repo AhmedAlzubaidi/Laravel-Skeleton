@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\DTOs\UserDto;
+use App\Http\SavesUsers;
 use App\Queries\GetUsersQuery;
 use Illuminate\Http\JsonResponse;
 use App\Commands\CreateUserCommand;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 final readonly class UserController
 {
+    use SavesUsers;
+
     public function index(GetUsersQuery $query): JsonResponse
     {
         Gate::authorize('viewAny', User::class);
@@ -33,7 +36,8 @@ final readonly class UserController
     public function store(CreateUserCommand $command): JsonResponse
     {
         Gate::authorize('create', User::class);
-        $user = User::create($command->validated());
+        $user = new User;
+        $this->saveUser($user, $command);
 
         return response()->json([
             'data'    => UserDto::from($user),
@@ -57,7 +61,7 @@ final readonly class UserController
         $user = User::findOrFail($id);
         Gate::authorize('update', $user);
 
-        $user->update($command->validated());
+        $this->saveUser($user, $command);
 
         return response()->json([
             'data'    => UserDto::from($user),

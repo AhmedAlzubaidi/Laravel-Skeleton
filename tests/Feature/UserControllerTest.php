@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -145,6 +147,22 @@ describe('User Controller - Admin Users', function () {
     });
 
     describe('POST /api/v1/users', function () {
+        it('allows an admin to create an account with multiple web roles', function () {
+            Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);
+
+            $this->postJson('/api/v1/users', [
+                'username'              => 'team_admin',
+                'email'                 => 'team-admin@example.org',
+                'password'              => 'MySecurePass123!@#',
+                'password_confirmation' => 'MySecurePass123!@#',
+                'roles'                 => [Role::findByName('user', 'web')->id, Role::findByName('admin', 'web')->id],
+            ])->assertCreated();
+
+            $user = User::where('username', 'team_admin')->sole();
+            expect($user->getRoleNames()->all())->toEqualCanonicalizing(['user', 'admin']);
+            Http::assertSentCount(1);
+        });
+
         it('allows admin to create new users', function () {
             $userData = [
                 'username'              => 'new_user',
@@ -291,6 +309,42 @@ describe('User Controller - Admin Users', function () {
     });
 
     describe('PUT /api/v1/users/{id}', function () {
+        it('allows an admin to replace or clear the roles of another user', function (bool $clear) {
+            $this->user->assignRole(Role::findByName('user', 'web'));
+
+            $this->patchJson("/api/v1/users/{$this->user->id}", [
+                ...$this->user->only('username', 'email'),
+                'roles' => $clear ? [] : [Role::findByName('admin', 'web')->id],
+            ])->assertOk();
+
+            expect($this->user->refresh()->getRoleNames()->all())->toBe($clear ? [] : ['admin']);
+        })->with(['replace' => false, 'clear' => true]);
+
+        it('returns 422 if an admin tries to remove their own admin role', function () {
+            $this->putJson("/api/v1/users/{$this->admin->id}", [
+                'username' => 'renamed',
+                'email'    => $this->admin->email,
+                'roles'    => [],
+            ])->assertUnprocessable()->assertJsonValidationErrors('roles');
+
+            expect($this->admin->refresh()->username)->toBe('admin');
+            expect($this->admin->isAdmin())->toBeTrue();
+        });
+
+        it('returns 422 for a role from a different guard without saving profile changes', function () {
+            $role     = Role::create(['name' => 'api_only', 'guard_name' => 'api']);
+            $original = $this->user->username;
+
+            $this->putJson("/api/v1/users/{$this->user->id}", [
+                'username' => 'renamed',
+                'email'    => $this->user->email,
+                'roles'    => [$role->id],
+            ])->assertUnprocessable()->assertJsonValidationErrors('roles.0');
+
+            expect($this->user->refresh()->username)->toBe($original);
+            expect($this->user->getRoleNames())->toBeEmpty();
+        });
+
         it('allows admin to update any user', function () {
             $updateData = [
                 'username' => 'updated_user',
@@ -489,7 +543,26 @@ describe('User Controller - Normal Users', function () {
     });
 
     describe('PUT /api/v1/users/{id}', function () {
+        it('returns 403 without saving any changes when a normal user submits roles', function (string $attempt) {
+            $this->user->assignRole(Role::findByName('user', 'web'));
+            $original = $this->user->username;
+
+            $this->putJson("/api/v1/users/{$this->user->id}", [
+                'username' => 'renamed',
+                'email'    => $this->user->email,
+                'roles'    => match ($attempt) {
+                    'assign'  => [Role::findByName('admin', 'web')->id],
+                    'clear'   => [],
+                    'invalid' => [99999],
+                },
+            ])->assertForbidden();
+
+            expect($this->user->refresh()->username)->toBe($original);
+            expect($this->user->getRoleNames()->all())->toBe(['user']);
+        })->with(['assign', 'clear', 'invalid']);
+
         it('allows normal users to update their own profile', function () {
+            $this->user->assignRole(Role::findByName('user', 'web'));
             $updateData = [
                 'username' => 'updated_normal_user',
                 'email'    => 'updated@example.com',
@@ -500,6 +573,8 @@ describe('User Controller - Normal Users', function () {
             $response->assertStatus(200)
                 ->assertJsonPath('data.username', 'updated_normal_user')
                 ->assertJsonPath('data.email', 'updated@example.com');
+
+            expect($this->user->refresh()->getRoleNames()->all())->toBe(['user']);
 
             $this->assertDatabaseHas('users', [
                 'id'       => $this->user->id,

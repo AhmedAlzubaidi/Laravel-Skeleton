@@ -17,7 +17,9 @@ const editingSelf = props.user?.id === account.id;
 const roleError = Object.entries(errors).find(
     ([key]) => key === "roles" || key.startsWith("roles."),
 )?.[1][0];
-const initialRoles = old.roles ?? (roleError ? [] : props.user?.roles);
+const initialRoles = Object.hasOwn(old, "roles")
+    ? old.roles
+    : props.user?.roles;
 const selected = ref(
     Array.isArray(initialRoles) ? initialRoles.map(Number) : [],
 );
@@ -81,7 +83,11 @@ const passwordHint =
                 <div>
                     <h2 id="role-heading">Roles</h2>
                     <p class="text-muted mt-1 text-sm">
-                        Choose one or more roles.
+                        {{
+                            editingSelf
+                                ? "Select any additional roles."
+                                : "Leave all unchecked for no roles."
+                        }}
                     </p>
                 </div>
                 <div>
@@ -90,6 +96,16 @@ const passwordHint =
                         role="group"
                         aria-labelledby="role-heading"
                     >
+                        <input
+                            v-if="
+                                user?.roles.length &&
+                                !editingSelf &&
+                                !selected.length
+                            "
+                            type="hidden"
+                            name="roles"
+                            value=""
+                        />
                         <label
                             v-for="role in roles"
                             :key="role.id"

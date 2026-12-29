@@ -157,12 +157,26 @@ describe('admin user management', function () {
             'create another' => [true, 'admin.users.create'],
         ]);
 
-        it('requires identity, password and roles', function () {
+        it('requires identity and password but allows roles to be omitted', function () {
             $this->post('/admin/users')->assertSessionHasErrors([
-                'username', 'email', 'password', 'roles' => 'Select at least one role.',
-            ]);
+                'username', 'email', 'password',
+            ])->assertSessionDoesntHaveErrors('roles');
 
             $this->assertDatabaseCount('users', 1);
+        });
+
+        it('creates an account without assigned roles', function () {
+            Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);
+
+            $this->post('/admin/users', [
+                'username'              => 'no_roles',
+                'email'                 => 'no-roles@example.org',
+                'password'              => 'MySecurePass123!@#',
+                'password_confirmation' => 'MySecurePass123!@#',
+            ])->assertRedirectToRoute('admin.users.index');
+
+            expect(User::where('username', 'no_roles')->sole()->getRoleNames())->toBeEmpty();
+            Http::assertSentCount(1);
         });
 
         it('rejects invalid account details', function (array $invalid, string $field) {
@@ -221,6 +235,27 @@ describe('admin user management', function () {
             'password omitted'      => [[]],
             'blank password fields' => [['password' => '', 'password_confirmation' => '']],
         ]);
+
+        it('preserves roles on a profile edit when roles are omitted', function () {
+            $user = User::factory()->create()->assignRole('user');
+
+            $this->patch(route('admin.users.update', $user), [
+                'username' => 'new_name', 'email' => $user->email,
+            ])->assertRedirectToRoute('admin.users.index');
+
+            expect($user->refresh()->username)->toBe('new_name');
+            expect($user->getRoleNames()->all())->toBe(['user']);
+        });
+
+        it('removes all roles when an admin clears the role checkboxes', function () {
+            $user = User::factory()->create()->assignRole('user');
+
+            $this->put(route('admin.users.update', $user), [
+                ...$user->only('username', 'email'), 'roles' => '',
+            ])->assertRedirectToRoute('admin.users.index');
+
+            expect($user->refresh()->getRoleNames())->toBeEmpty();
+        });
 
         it('changes the administrator password without ending the current session', function () {
             Http::fake(['https://api.pwnedpasswords.com/range/*' => Http::response('')]);

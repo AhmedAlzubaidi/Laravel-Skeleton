@@ -107,6 +107,8 @@ Route::middleware('auth:api')->prefix('v1')->group(function () {
 ```php
 final readonly class UserController
 {
+    use SavesUsers;
+
     public function index(GetUsersQuery $query): JsonResponse
     {
         Gate::authorize('viewAny', User::class);
@@ -125,7 +127,8 @@ final readonly class UserController
     public function store(CreateUserCommand $command): JsonResponse
     {
         Gate::authorize('create', User::class);
-        $user = User::create($command->validated());
+        $user = new User;
+        $this->saveUser($user, $command);
 
         return response()->json([
             'data' => UserDto::from($user),
@@ -180,28 +183,23 @@ abstract class BaseData extends Data
 ## 🧩 Example: DTOs and Commands
 ```php
 // CreateUserCommand - Request validation
-final class CreateUserCommand extends BaseData
+class CreateUserCommand extends UserCommand
 {
     public function __construct(
         public string $username,
         public string $email,
+        #[WithTransformer(PasswordTransformer::class)]
         public string $password,
+        public ?array $roles = null,
     ) {}
 
     public static function rules(): array
     {
         return [
-            'username' => ['required', 'string', 'max:40', 'unique:users,username'],
-            'email'    => ['required', 'email', 'unique:users,email'],
-            'password' => [
-                'required',
-                'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols()
-                    ->uncompromised(), // Checks against data leaks via HaveIBeenPwned
-            ],
+            ...parent::rules(),
+            'username' => ['required', ...Username::strict(), 'unique:users,username'],
+            'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['bail', 'required', 'string', 'confirmed', Password::strong()],
         ];
     }
 }
@@ -325,8 +323,7 @@ describe('User Controller - Normal Users', function () {
 ```
 
 ### **Test Coverage**
-- **129 tests** covering all CRUD operations and architecture principles
-- **386 assertions** ensuring comprehensive coverage
+- **Feature tests** for account management and role assignment in the API and admin panel
 - **100% type coverage** across all classes
 - **Authorization testing** for both admin and normal users
 - **Validation testing** for all input fields including password strength and HaveIBeenPwned data leak checks
@@ -346,8 +343,8 @@ app/
 │   ├── AdminLoginCommand.php
 │   ├── CreateUserCommand.php
 │   ├── DeleteUsersCommand.php
-│   ├── SaveAdminUserCommand.php
-│   └── UpdateUserCommand.php
+│   ├── UpdateUserCommand.php
+│   └── UserCommand.php............ # Shared validation and role authorization
 │
 ├── Queries/....................... # Request DTOs for read operations
 │   ├── GetAdminUsersQuery.php
@@ -363,8 +360,9 @@ app/
 │   ├── Controllers/
 │   │   ├── Admin/................. # Web sessions, dashboard and user management
 │   │   └── UserController.php..... # Passport API
-│   └── Middleware/
-│       └── ForceJsonAccept.php
+│   ├── Middleware/
+│   │   └── ForceJsonAccept.php
+│   └── SavesUsers.php............. # Save user details and roles together
 │
 ├── Policies/
 │   └── UserPolicy.php
@@ -428,6 +426,7 @@ class UserPolicy
     public function view(User $user, User $model): bool { return $user->id === $model->id; }
     public function create(): bool { return false; }
     public function update(User $user, User $model): bool { return $user->id === $model->id; }
+    public function assignRoles(): bool { return false; }
     public function delete(): bool { return false; }
 }
 ```
@@ -484,7 +483,7 @@ Open `/admin` and sign in with an admin username or email. The panel uses Larave
 
 - The dashboard shows recent users and account counts by access level.
 - Search `/admin/users` by username or email, filter by role and change the page size.
-- Create users, assign multiple roles and edit accounts. Leave the password fields blank to keep the existing password.
+- Create users with or without roles and edit accounts. Leave the password fields blank to keep the existing password.
 - Delete an account from its edit page or select multiple users in the directory. The panel protects your own account from deletion and keeps your admin role assigned.
 
 ### **API Endpoints**
@@ -494,6 +493,8 @@ Open `/admin` and sign in with an admin username or email. The panel uses Larave
 - `PUT /api/v1/users/{id}` - Update user (own profile or admin)
 - `DELETE /api/v1/users/{id}` - Delete user (admin only)
 - `GET /api/v1/user` - Get current authenticated user
+
+Admins can include `roles` as a list of web role IDs when creating or updating a user. Omit it to leave roles unchanged on update, or send `[]` to clear them. An admin must keep their own admin role. If a regular user submits `roles`, the API returns `403` and saves none of the changes.
 
 ### **Query Parameters**
 - `username` - Filter users by username (partial match)

@@ -5,20 +5,23 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Models\User;
+use App\Http\SavesUsers;
 use Illuminate\View\View;
 use App\Validation\Username;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
+use App\Commands\CreateUserCommand;
+use App\Commands\UpdateUserCommand;
 use App\Queries\GetAdminUsersQuery;
 use Illuminate\Http\RedirectResponse;
-use App\Commands\SaveAdminUserCommand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
 final readonly class UserController
 {
+    use SavesUsers;
+
     public function index(GetAdminUsersQuery $query): View
     {
         $users = User::query()->with('roles:id,name');
@@ -67,9 +70,9 @@ final readonly class UserController
         return $this->form();
     }
 
-    public function store(SaveAdminUserCommand $command, Request $request): RedirectResponse
+    public function store(CreateUserCommand $command, Request $request): RedirectResponse
     {
-        $this->save(new User, $command);
+        $this->saveUser(new User, $command);
 
         return to_route($request->boolean('another') ? 'admin.users.create' : 'admin.users.index')
             ->with('status', 'User created.');
@@ -80,9 +83,14 @@ final readonly class UserController
         return $this->form($user);
     }
 
-    public function update(SaveAdminUserCommand $command, User $user): RedirectResponse
+    public function update(UpdateUserCommand $command, User $user): RedirectResponse
     {
-        $this->save($user, $command);
+        $this->saveUser($user, $command);
+
+        $account = auth()->user();
+        if ($account && $user->is($account)) {
+            $account->refresh();
+        }
 
         return to_route('admin.users.index')->with('status', 'Changes saved.');
     }
@@ -126,27 +134,5 @@ final readonly class UserController
     private function roles(): Collection
     {
         return Role::query()->where('guard_name', 'web')->orderBy('name')->get(['id', 'name']);
-    }
-
-    private function save(User $user, SaveAdminUserCommand $command): void
-    {
-        $account = auth()->user();
-        $roleIds = array_map(intval(...), $command->roles);
-
-        if ($user->is($account) && ! in_array(Role::findByName('admin', 'web')->id, $roleIds, true)) {
-            throw ValidationException::withMessages(['roles' => 'Keep the admin role on your own account.']);
-        }
-
-        DB::transaction(function () use ($user, $command, $roleIds): void {
-            $attributes = $command->validated();
-            unset($attributes['roles']);
-
-            $user->fill($attributes)->save();
-            $user->syncRoles($roleIds);
-        });
-
-        if ($account && $user->is($account)) {
-            $account->refresh();
-        }
     }
 }

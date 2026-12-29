@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use App\Policies\UserPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
@@ -42,6 +43,8 @@ final class AppServiceProvider extends ServiceProvider
 
     private function configureGates(): void
     {
+        Gate::define('assignRoles', [UserPolicy::class, 'assignRoles']);
+
         Gate::before(function (User $user, string $ability): ?bool {
             if ($user->isAdmin()) {
                 return true;
