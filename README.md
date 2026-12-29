@@ -9,7 +9,7 @@ While originally built for personal use, this project is **open source and commu
 ## 🚀 Quick Start
 
 ### Prerequisites
-- PHP 8.5.12 or later (8.x)
+- PHP 8.5.12 or later
 - Composer
 - Node.js 20.19+ or 22.12+ and npm
 
