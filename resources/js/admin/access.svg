@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 460" fill="none">
+  <defs>
+    <pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M1 0V6" stroke="#30554f" stroke-opacity=".23" stroke-width="2"/>
+    </pattern>
+    <clipPath id="portrait"><circle cx="114" cy="127" r="56"/></clipPath>
+    <filter id="lift" x="-50%" y="-50%" width="200%" height="210%">
+      <feDropShadow dx="0" dy="11" stdDeviation="10" flood-color="#082524" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <g stroke="#87c8b8" opacity=".46">
+    <circle cx="240" cy="224" r="206" stroke-dasharray="2 6"/>
+    <circle cx="240" cy="224" r="177"/>
+    <path d="M25 224h430M240 6v442" stroke-dasharray="3 7"/>
+  </g>
+  <g fill="#98d7c4">
+    <circle cx="63" cy="224" r="4"/><circle cx="417" cy="224" r="4"/>
+    <circle cx="240" cy="47" r="4"/><circle cx="240" cy="401" r="4"/>
+  </g>
+  <g transform="translate(109 91) rotate(-17 110 138)" filter="url(#lift)">
+    <rect width="220" height="276" rx="21" fill="#93d5bf"/>
+    <rect x="8" y="8" width="204" height="260" rx="16" stroke="#193f3b" stroke-opacity=".28" stroke-dasharray="4 4"/>
+    <path d="M0 195c91-49 134 21 220-12v72q0 21-21 21H21q-21 0-21-21Z" fill="url(#lines)"/>
+    <circle cx="31" cy="32" r="9" stroke="#154c45" stroke-width="4"/>
+  </g>
+  <g transform="translate(161 96) rotate(16 109 136)" filter="url(#lift)">
+    <rect width="218" height="272" rx="21" fill="#ffbe55"/>
+    <path d="M0 84C68 149 149-19 218 52v140C162 126 67 258 0 214Z" fill="url(#lines)"/>
+    <path d="M0 199c42-71 169 13 218-80m-218 97c42-71 169 13 218-80m-218 97c42-71 169 13 218-80" stroke="#ffda8d" stroke-width="2.5"/>
+    <rect x="79" y="18" width="60" height="11" rx="5.5" fill="#965c1b"/>
+  </g>
+  <g transform="translate(122 75) rotate(-4 114 145)" filter="url(#lift)">
+    <rect x="1" y="5" width="228" height="286" rx="23" fill="#c2d1c7"/>
+    <rect width="228" height="286" rx="23" fill="#fffff5"/>
+    <rect x="83" y="21" width="62" height="11" rx="5.5" fill="#184d48"/>
+    <path d="M17 52h194" stroke="#cfdbd2" stroke-dasharray="4 5" stroke-width="2"/>
+    <g clip-path="url(#portrait)">
+      <circle cx="114" cy="127" r="56" fill="#c6ebd9"/>
+      <path d="M63 195q3-38 37-45h28q33 7 38 45" fill="#116a60"/>
+      <path d="M103 134v21q10 13 22 0v-23" fill="#db845c"/>
+      <path d="M91 117c-9-3-9 11 0 12 5 25 40 25 46-1 8-2 9-15-1-11V96H91Z" fill="#ffb182"/>
+      <path d="M90 120c-8-14-4-33 14-34 12-9 26-4 30 2 16 2 11 24 3 32l-4-16c-9 3-20 1-26-6-3 6-6 9-12 10l-2 12Z" fill="#193d3c"/>
+      <g stroke="#193d3c" stroke-width="2.8" stroke-linecap="round">
+        <path d="M105 119v2m19-2v2m-14 11q5 5 10-1"/>
+      </g>
+      <path d="m102 149 12 11-10 8-10-16zm24 0-12 11 9 8 11-16Z" fill="#fffdf3"/>
+    </g>
+    <rect x="57" y="199" width="114" height="9" rx="4.5" fill="#284e49"/>
+    <rect x="77" y="219" width="74" height="7" rx="3.5" fill="#b2cbc1"/>
+    <path d="M26 260v-15m5 15v-15m6 15v-15m4 15v-15m9 15v-15m6 15v-15m9 15v-15m4 15v-15m8 15v-15m4 15v-15m8 15v-15m6 15v-15m8 15v-15m10 15v-15m5 15v-15m5 15v-15m9 15v-15m4 15v-15m8 15v-15m8 15v-15m6 15v-15m7 15v-15m8 15v-15m4 15v-15m7 15v-15m6 15v-15m8 15v-15" stroke="#61837d" stroke-width="2.5"/>
+  </g>
+  <g filter="url(#lift)">
+    <circle cx="350" cy="307" r="50" fill="#ffbd51" stroke="#fff8de" stroke-width="6"/>
+    <path d="m329 306 14 15 28-30" stroke="#123d39" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  </g>
+  <path d="M78 79v26M65 92h26m295 285v20m-10-10h20M416 82v14m-7-7h14" stroke="#ffcb6d" stroke-width="4" stroke-linecap="round"/>
+</svg>

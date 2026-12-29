@@ -1,0 +1,220 @@
+@import "tailwindcss" source(none);
+@source "../js/admin";
+
+@theme inline {
+    --color-canvas: var(--canvas);
+    --color-surface: var(--surface);
+    --color-ink: var(--ink);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-accent: var(--accent);
+    --color-on-accent: var(--on-accent);
+    --color-tint: var(--tint);
+    --color-danger: var(--danger);
+}
+
+@layer base {
+    :root {
+        color-scheme: light dark;
+        --canvas: light-dark(#f4f7f7, #0e1a1c);
+        --surface: light-dark(#fff, #17282a);
+        --ink: light-dark(#152d30, #ecf5f2);
+        --muted: light-dark(#57696c, #adc1c1);
+        --line: light-dark(#dce5e4, #31484a);
+        --edge: light-dark(#bacbca, #527173);
+        --accent: light-dark(#0d6b5b, #8ee2cb);
+        --on-accent: light-dark(#fff, #0d312a);
+        --tint: light-dark(#e5f5ef, #183f39);
+        --danger: light-dark(#af293b, #ff9aa3);
+    }
+
+    :root[data-theme="light"] {
+        color-scheme: light;
+    }
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-canvas text-ink text-[0.9375rem] antialiased;
+        font-family:
+            "Instrument Sans", "Ubuntu Sans", "Segoe UI", system-ui, sans-serif;
+    }
+
+    h1 {
+        @apply text-2xl min-[360px]:text-[1.75rem] leading-tight font-bold tracking-tight sm:text-[2rem];
+    }
+    h2 {
+        @apply text-lg leading-snug font-semibold tracking-tight;
+    }
+    button,
+    select,
+    input[type="checkbox"] {
+        @apply cursor-pointer;
+    }
+    :disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+    :focus-visible {
+        @apply outline-accent outline-2 outline-offset-3;
+    }
+    summary::-webkit-details-marker {
+        display: none;
+    }
+    input[type="checkbox"] {
+        @apply accent-accent size-4 shrink-0 align-middle;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        a,
+        button,
+        input,
+        select {
+            transition:
+                color 0.15s,
+                background-color 0.15s,
+                border-color 0.15s,
+                box-shadow 0.15s;
+        }
+    }
+}
+
+@layer components {
+    .frame {
+        @apply mx-auto w-full max-w-[1200px] px-4 sm:px-7 lg:px-10;
+    }
+    .nav-link {
+        @apply text-muted hover:text-accent aria-[current=page]:text-accent aria-[current=page]:border-accent flex items-center gap-2 border-b-[3px] border-transparent pt-3.5 pb-3 font-semibold md:pt-6 md:pb-5;
+    }
+    .menu-item {
+        @apply hover:bg-canvas flex w-full items-center gap-3 rounded-lg px-3 py-2.5 font-medium;
+    }
+    .page-heading {
+        @apply mb-6 flex flex-wrap items-center justify-between gap-3;
+    }
+    .panel {
+        @apply bg-surface border-line rounded-2xl border;
+        box-shadow:
+            0 2px 5px #163a3705,
+            0 8px 20px #163a3703;
+    }
+    .artwork {
+        background-color: #124945;
+        background-image: radial-gradient(
+            circle,
+            #c2ecdb24 1px,
+            transparent 1px
+        );
+        background-size: 19px 19px;
+        background-position: center;
+    }
+    .button {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 font-semibold;
+    }
+    .primary {
+        @apply bg-accent text-on-accent hover:brightness-110;
+    }
+    .secondary {
+        @apply bg-surface hover:bg-canvas border-(--edge);
+    }
+    .danger-outline {
+        @apply text-danger border-danger/40 hover:bg-danger/5;
+    }
+    .danger {
+        @apply bg-[#b7253c] text-white hover:bg-[#951d31];
+    }
+    .text-link {
+        @apply text-accent text-sm font-semibold underline-offset-4 hover:underline;
+    }
+    .field-label {
+        @apply mb-2 block text-sm font-semibold;
+    }
+    .field {
+        @apply bg-surface text-ink placeholder:text-muted w-full min-w-0 rounded-lg border border-(--edge) px-3 py-2.5 text-base leading-6 shadow-xs md:text-[0.9375rem];
+        @apply focus:border-accent focus:ring-accent/15 focus:ring-3 focus:outline-none aria-invalid:border-danger;
+    }
+    form[aria-busy="true"] button[type="submit"] {
+        @apply cursor-wait opacity-60;
+    }
+    select.field:not(.compact) {
+        @apply min-h-[46px];
+    }
+    .compact {
+        @apply w-auto px-2 py-1 text-sm;
+    }
+    .form-part {
+        @apply grid gap-4 p-5 sm:p-8 md:grid-cols-[1fr_1.75fr] md:gap-12;
+    }
+    .role-option {
+        @apply has-checked:border-accent has-checked:bg-tint flex cursor-pointer items-center gap-2 rounded-lg border border-(--edge) px-4 py-2.5 font-medium wrap-anywhere;
+    }
+    .role-tag {
+        @apply text-accent bg-tint rounded-md px-2 py-0.5 text-[0.8125rem] font-semibold wrap-anywhere first-letter:uppercase;
+    }
+    .admin-tag {
+        background-color: light-dark(#fff0cd, #48371f);
+        color: light-dark(#864d05, #ffcb73);
+    }
+    .avatar {
+        @apply grid size-9 shrink-0 place-items-center rounded-full text-[0.9375rem] font-semibold;
+        color: light-dark(hsl(var(--hue) 42% 28%), hsl(var(--hue) 60% 82%));
+        background: light-dark(
+            hsl(var(--hue) 54% 92%),
+            hsl(var(--hue) 25% 25%)
+        );
+    }
+    .page-link {
+        @apply hover:bg-canvas aria-[current=page]:bg-accent aria-[current=page]:text-on-accent grid size-8 place-items-center rounded-lg font-medium aria-disabled:opacity-35;
+    }
+    .directory th {
+        @apply border-line border-y py-3 text-sm font-medium;
+    }
+    .directory td {
+        @apply py-3.5;
+    }
+    .directory tbody tr + tr {
+        @apply border-line border-t;
+    }
+    .date-label {
+        @apply hidden;
+    }
+
+    @media (width < 48rem) {
+        .directory,
+        .directory thead,
+        .directory tbody {
+            @apply block;
+        }
+        .directory thead tr {
+            @apply border-line flex items-center border-y;
+        }
+        .directory th {
+            @apply border-0;
+        }
+        .directory th:nth-child(n + 3) {
+            @apply sr-only;
+        }
+        .directory tbody tr {
+            @apply grid items-center gap-y-2 py-4 pr-4;
+            grid-template-columns: 3rem minmax(0, 1fr) auto;
+        }
+        .directory td {
+            @apply py-0;
+        }
+        .directory td:nth-child(3) {
+            grid-area: 2 / 2 / auto / -1;
+        }
+        .directory td:nth-child(4),
+        .directory td:nth-child(5) {
+            @apply col-start-2 col-end-4 flex items-baseline gap-2;
+        }
+        .directory td:last-child {
+            @apply col-start-3 row-start-1 pr-0;
+        }
+        .directory time {
+            @apply text-muted;
+        }
+        .date-label {
+            @apply text-muted inline-block w-12 text-xs;
+        }
+    }
+}

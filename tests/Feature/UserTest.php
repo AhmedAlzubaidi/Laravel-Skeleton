@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-use Filament\Panel;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Hash;
-use Filament\Models\Contracts\HasName;
-use Filament\Models\Contracts\FilamentUser;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -16,6 +14,7 @@ uses(RefreshDatabase::class);
 
 describe('User Model', function () {
     beforeEach(function () {
+        $this->withoutVite();
         $this->seed(DatabaseSeeder::class);
     });
 
@@ -118,65 +117,44 @@ describe('User Model', function () {
         });
     });
 
-    describe('canAccessPanel', function () {
-        it('allows admin users to access panel', function () {
-            $admin     = User::where('username', 'admin')->first();
-            $panel     = new Panel('admin');
+    describe('admin access', function () {
+        it('allows admin users to access the dashboard', function () {
+            $admin = User::where('username', 'admin')->sole();
 
-            $canAccess = $admin->canAccessPanel($panel);
-
-            expect($canAccess)->toBeTrue();
+            $this->actingAs($admin)->get('/admin')->assertOk();
         });
 
-        it('denies normal users from accessing panel', function () {
-            $normalUser = User::factory()->create();
-            $normalUser->assignRole('user');
-            $panel      = new Panel('admin');
+        it('denies normal users access to the dashboard', function () {
+            $normalUser = User::factory()->create()->assignRole('user');
 
-            $canAccess  = $normalUser->canAccessPanel($panel);
-
-            expect($canAccess)->toBeFalse();
+            $this->actingAs($normalUser)->get('/admin')->assertForbidden();
         });
 
-        it('denies users without roles from accessing panel', function () {
+        it('denies users without roles access to the dashboard', function () {
             $userWithoutRole = User::factory()->create();
-            $panel           = new Panel('admin');
 
-            $canAccess       = $userWithoutRole->canAccessPanel($panel);
-
-            expect($canAccess)->toBeFalse();
+            $this->actingAs($userWithoutRole)->get('/admin')->assertForbidden();
         });
 
-        it('works with different panel names', function () {
-            $admin       = User::where('username', 'admin')->first();
-            $customPanel = new Panel('custom');
+        it('allows admins to open the user editor', function () {
+            $admin = User::where('username', 'admin')->sole();
 
-            $canAccess   = $admin->canAccessPanel($customPanel);
-
-            expect($canAccess)->toBeTrue();
+            $this->actingAs($admin)->get(route('admin.users.edit', $admin))->assertOk();
         });
 
-        it('works with multiple panels', function () {
-            $admin  = User::where('username', 'admin')->first();
-            $panel1 = new Panel('admin');
-            $panel2 = new Panel('dashboard');
-            $panel3 = new Panel('settings');
+        it('allows admins to navigate between protected pages', function () {
+            $admin = User::where('username', 'admin')->sole();
 
-            expect($admin->canAccessPanel($panel1))->toBeTrue();
-            expect($admin->canAccessPanel($panel2))->toBeTrue();
-            expect($admin->canAccessPanel($panel3))->toBeTrue();
+            $this->actingAs($admin)->get('/admin')->assertOk();
+            $this->get('/admin/users')->assertOk();
+            $this->get('/admin/users/create')->assertOk();
         });
 
-        it('consistently denies access for non-admin users across panels', function () {
-            $normalUser = User::factory()->create();
-            $normalUser->assignRole('user');
-            $panel1     = new Panel('admin');
-            $panel2     = new Panel('dashboard');
-            $panel3     = new Panel('settings');
+        it('denies non-admin users access across the panel even when editing themselves', function () {
+            $normalUser = User::factory()->create()->assignRole('user');
 
-            expect($normalUser->canAccessPanel($panel1))->toBeFalse();
-            expect($normalUser->canAccessPanel($panel2))->toBeFalse();
-            expect($normalUser->canAccessPanel($panel3))->toBeFalse();
+            $this->actingAs($normalUser)->get('/admin/users/create')->assertForbidden();
+            $this->get(route('admin.users.edit', $normalUser))->assertForbidden();
         });
     });
 
@@ -226,37 +204,21 @@ describe('User Model', function () {
         });
     });
 
-    describe('getFilamentName', function () {
-        it('returns username as filament name', function () {
-            $user         = User::factory()->create(['username' => 'testuser']);
+    describe('admin display name', function () {
+        it('shows the exact username in the admin navigation', function (string $username) {
+            $user = User::factory()->create(['username' => $username])->assignRole('admin');
 
-            $filamentName = $user->getFilamentName();
+            $this->actingAs($user)->get('/admin/users/create')->assertSee($username);
+        })->with([
+            'username'   => 'testuser',
+            'numbers'    => 'user123',
+            'mixed case' => 'TestUser',
+        ]);
 
-            expect($filamentName)->toBe('testuser');
-        });
+        it('returns the seeded admin username', function () {
+            $admin = User::where('username', 'admin')->sole();
 
-        it('returns username with numbers', function () {
-            $user         = User::factory()->create(['username' => 'user123']);
-
-            $filamentName = $user->getFilamentName();
-
-            expect($filamentName)->toBe('user123');
-        });
-
-        it('returns username with mixed case', function () {
-            $user         = User::factory()->create(['username' => 'TestUser']);
-
-            $filamentName = $user->getFilamentName();
-
-            expect($filamentName)->toBe('TestUser');
-        });
-
-        it('returns admin username correctly', function () {
-            $admin        = User::where('username', 'admin')->first();
-
-            $filamentName = $admin->getFilamentName();
-
-            expect($filamentName)->toBe('admin');
+            expect($admin->username)->toBe('admin');
         });
     });
 
@@ -285,16 +247,15 @@ describe('User Model', function () {
     });
 
     describe('Traits and Interfaces', function () {
-        it('implements FilamentUser interface', function () {
-            $user = new User();
-
-            expect($user)->toBeInstanceOf(FilamentUser::class);
+        it('implements the Laravel session authentication contract', function () {
+            expect(new User())->toBeInstanceOf(Authenticatable::class);
         });
 
-        it('implements HasName interface', function () {
-            $user = new User();
+        it('serializes the account name without the password or remember token', function () {
+            $user = User::factory()->make(['username' => 'testuser']);
 
-            expect($user)->toBeInstanceOf(HasName::class);
+            expect($user->toArray())->toHaveKey('username', 'testuser')
+                ->not->toHaveKeys(['password', 'remember_token']);
         });
 
         it('implements OAuthenticatable interface', function () {
@@ -337,13 +298,10 @@ describe('User Model', function () {
                 ->and($foundUser->isAdmin())->toBeTrue();
         });
 
-        it('admin user can access panel', function () {
-            $admin     = (new User())->findForPassport('admin');
-            $panel     = new Panel('admin');
+        it('admin user can access the panel', function () {
+            $admin = (new User())->findForPassport('admin');
 
-            $canAccess = $admin->canAccessPanel($panel);
-
-            expect($canAccess)->toBeTrue();
+            $this->actingAs($admin)->get('/admin')->assertViewHas('page', 'dashboard');
         });
 
         it('findForPassport with admin email', function () {
@@ -375,12 +333,7 @@ describe('User Model', function () {
             // Test isAdmin
             expect($user->isAdmin())->toBeFalse();
 
-            // Test canAccessPanel
-            $panel            = new Panel('admin');
-            expect($user->canAccessPanel($panel))->toBeFalse();
-
-            // Test getFilamentName
-            expect($user->getFilamentName())->toBe('testuser');
+            $this->actingAs($user)->get('/admin')->assertForbidden();
 
             // Promote to admin
             $user->assignRole('admin');
@@ -388,8 +341,7 @@ describe('User Model', function () {
             // Test isAdmin after promotion
             expect($user->isAdmin())->toBeTrue();
 
-            // Test canAccessPanel after promotion
-            expect($user->canAccessPanel($panel))->toBeTrue();
+            $this->get('/admin')->assertOk();
         });
 
         it('admin user has all required capabilities', function () {
@@ -397,9 +349,9 @@ describe('User Model', function () {
 
             // Test all admin capabilities
             expect($admin->isAdmin())->toBeTrue();
-            expect($admin->canAccessPanel(new Panel('admin')))->toBeTrue();
-            expect($admin->canAccessPanel(new Panel('dashboard')))->toBeTrue();
-            expect($admin->getFilamentName())->toBe('admin');
+            $this->actingAs($admin)->get('/admin')->assertOk();
+            $this->get('/admin/users')->assertOk();
+            expect($admin->username)->toBe('admin');
 
             // Test findForPassport works
             $foundUser        = (new User())->findForPassport('admin');
@@ -417,9 +369,7 @@ describe('User Model', function () {
             $longUsername = str_repeat('a', 40);
             $user         = User::factory()->create(['username' => $longUsername]);
 
-            $filamentName = $user->getFilamentName();
-
-            expect($filamentName)->toBe($longUsername);
+            expect($user->username)->toBe($longUsername);
         });
 
         it('handles email with unicode characters', function () {

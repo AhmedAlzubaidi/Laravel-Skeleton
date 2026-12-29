@@ -9,8 +9,9 @@ While originally built for personal use, this project is **open source and commu
 ## 🚀 Quick Start
 
 ### Prerequisites
-- PHP 8.5+
+- PHP 8.5.12 or later (8.x)
 - Composer
+- Node.js 20.19+ or 22.12+ and npm
 
 ### Testing Requirements
 For running tests, you'll need these PHP extensions:
@@ -22,8 +23,9 @@ For running tests, you'll need these PHP extensions:
 # Install PHP dependencies
 composer install
 
-# Install Node.js dependencies
-npm install
+# Install dependencies and build the Vue admin panel
+npm ci
+npm run build
 
 # Copy environment file
 cp .env.example .env
@@ -37,7 +39,7 @@ php artisan passport:keys
 # Run database migrations
 php artisan migrate
 
-# Create admin user and roles
+# Seed roles (the sample admin account is only created locally and in tests)
 php artisan db:seed
 ```
 
@@ -64,8 +66,9 @@ composer vet
 
 # Start development server
 php artisan serve
-# To Access Filament admin panel
-# visit: http://localhost:8000/admin
+
+# For live updates to the admin panel, run this in a second terminal
+npm run dev
 ```
 
 ---
@@ -245,12 +248,13 @@ final class UserDto extends BaseData
 <summary><strong>📦 Core Packages</strong></summary>
 
 ### **Core Framework & Authentication**
-- [`laravel/framework`](https://laravel.com/) – The Laravel framework (v12.0)
+- [`laravel/framework`](https://laravel.com/) – The Laravel framework (v13)
 - [`laravel/passport`](https://github.com/laravel/passport) – OAuth2 server for API authentication
 - [`spatie/laravel-permission`](https://github.com/spatie/laravel-permission) – Role and permission management
 
 ### **Admin Panel**
-- [`filament/filament`](https://filamentphp.com/) – Beautiful admin panel and application framework
+- [`vue`](https://vuejs.org/) – Admin pages and forms served by Laravel at `/admin`
+- `@vitejs/plugin-vue` – Vue single-file component support for Vite
 
 ### **Data & Validation**
 - [`spatie/laravel-data`](https://github.com/spatie/laravel-data) – Typed DTOs & transformers
@@ -274,7 +278,6 @@ final class UserDto extends BaseData
 - [`spatie/laravel-health`](https://github.com/spatie/laravel-health) – Health and system checks
 
 ### **Frontend Tools**
-Although this project is primarily intended to serve as an API, I've included Prettier just in case — it doesn't hurt to have clean code. 🙂
 - [`vite`](https://vitejs.dev/) – Frontend build tool
 - [`tailwindcss`](https://tailwindcss.com/) – Utility-first CSS framework
 - [`prettier`](https://prettier.io/) – Code formatter
@@ -342,10 +345,14 @@ describe('User Controller - Normal Users', function () {
 ```bash
 app/
 ├── Commands/...................... # Request DTOs for write operations
+│   ├── AdminLoginCommand.php
 │   ├── CreateUserCommand.php
+│   ├── DeleteUsersCommand.php
+│   ├── SaveAdminUserCommand.php
 │   └── UpdateUserCommand.php
 │
 ├── Queries/....................... # Request DTOs for read operations
+│   ├── GetAdminUsersQuery.php
 │   └── GetUsersQuery.php
 │
 ├── DTOs/.......................... # Response DTOs
@@ -354,31 +361,27 @@ app/
 ├── Foundation/.................... # Base classes and common functionality
 │   └── BaseData.php
 │
-├── Filament/...................... # Admin panel resources
-│   ├── Resources/
-│   │   └── UserResource/
-│   │       ├── UserResource.php
-│   │       └── Pages/
-│   │           ├── ListUsers.php
-│   │           ├── CreateUser.php
-│   │           └── EditUser.php
-│   └── Pages/
-│       └── Auth/
-│           └── Login.php
-│
 ├── Http/
-│   ├── Controllers/............... # Thin coordination layer
-│   │   └── UserController.php
-│   └── Policies/.................. # Authorization policies
-│       └── UserPolicy.php
+│   ├── Controllers/
+│   │   ├── Admin/................. # Web sessions, dashboard and user management
+│   │   └── UserController.php..... # Passport API
+│   └── Middleware/
+│       └── ForceJsonAccept.php
+│
+├── Policies/
+│   └── UserPolicy.php
 │
 ├── Models/......................... # Eloquent models
 │   └── User.php
 │
 ├── Providers/..................... # Service providers
-│   ├── AppServiceProvider.php
-│   └── Filament/
-│       └── AdminPanelProvider.php
+│   └── AppServiceProvider.php
+│
+resources/
+├── css/admin.css
+├── js/admin.js.................... # Vue entry point
+├── js/admin/...................... # Pages and shared components
+└── views/admin.blade.php.......... # Initial page data and asset loading
 │
 database/
 ├── factories/..................... # Model factories
@@ -394,7 +397,9 @@ database/
 │
 tests/
 ├── Feature/....................... # Feature tests
+│   ├── AdminSessionTest.php
 │   ├── UserControllerTest.php
+│   ├── UserResourceTest.php
 │   └── UserTest.php
 └── Unit/.......................... # Unit tests
     ├── ArchitectureTest.php
@@ -475,12 +480,14 @@ After changing dependencies, commit the updated `vet.json` alongside `composer.l
 - ✅ Filtering by username and email
 - ✅ Pagination support (configurable per_page and page parameters)
 
-### **Admin Panel (Filament)**
-- ✅ Beautiful admin interface for user management
-- ✅ User listing with search and filters
-- ✅ User creation and editing forms
-- ✅ Role and permission management
-- ✅ Responsive design with Tailwind CSS
+### **Admin panel**
+
+Open `/admin` and sign in with an admin username or email. The panel uses Laravel web sessions. The Passport API remains under `/api/v1`.
+
+- The dashboard shows recent users and account counts by access level.
+- Search `/admin/users` by username or email, filter by role and change the page size.
+- Create users, assign multiple roles and edit accounts. Leave the password fields blank to keep the existing password.
+- Delete an account from its edit page or select multiple users in the directory. The panel protects your own account from deletion and keeps your admin role assigned.
 
 ### **API Endpoints**
 - `GET /api/v1/users` - List users with filtering and pagination (admin only)
@@ -497,7 +504,7 @@ After changing dependencies, commit the updated `vet.json` alongside `composer.l
 - `page` - Page number (default: 1)
 
 ### **Testing**
-- ✅ Comprehensive test coverage (129 tests, 386 assertions)
+- ✅ Feature and unit tests for the API and admin panel
 - ✅ 100% type coverage across all classes
 - ✅ Admin and normal user scenarios
 - ✅ Authorization testing
@@ -513,265 +520,5 @@ After changing dependencies, commit the updated `vet.json` alongside `composer.l
 - ✅ Automated refactoring with Rector
 - ✅ Prettier formatting for frontend assets
 - ✅ BaseData foundation for consistent DTO behavior
-
-</details>
-
-<details>
-<summary><strong>🧹 Removing Filament (API-only setup)</strong></summary>
-
-### 1. Remove the packages
-
-```bash
-composer remove filament/filament filament/upgrade
-```
-
-### 2. Delete the panel
-
-```bash
-rm -rf app/Filament app/Providers/Filament
-```
-
-Then drop the provider from `bootstrap/providers.php`:
-
-```diff
- return [
-     App\Providers\AppServiceProvider::class,
--    App\Providers\Filament\AdminPanelProvider::class,
- ];
-```
-
-### 3. Decouple the `User` model
-
-This is the step that actually matters — `app/Models/User.php` implements two Filament contracts,
-so the model fatals if you skip it. Remove the `Filament\Panel`,
-`Filament\Models\Contracts\FilamentUser` and `Filament\Models\Contracts\HasName` imports, then:
-
-```diff
--final class User extends Authenticatable implements FilamentUser, HasName, OAuthenticatable
-+final class User extends Authenticatable implements OAuthenticatable
-```
-
-Delete both Filament methods:
-
-```diff
--    public function getFilamentName(): string
--    {
--        return "{$this->username}";
--    }
--
--    public function canAccessPanel(Panel $panel): bool
--    {
--        return $this->isAdmin();
--    }
-```
-
-> **Keep `isAdmin()`.** It is not Filament-specific — `app/Providers/AppServiceProvider.php:46`
-> uses it for the admin authorization gate, and `app/Policies/UserPolicy.php` depends on that gate.
-
-### 4. Clean up the tooling config
-
-`composer.json` — drop the upgrade hook and the two Filament lint passes:
-
-```diff
- "post-autoload-dump": [
-     "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
--    "@php artisan package:discover --ansi",
--    "@php artisan filament:upgrade"
-+    "@php artisan package:discover --ansi"
- ],
-```
-
-```diff
- "lint": [
-     "pint",
-     "pint config --config config/pint.json",
--    "pint app/Filament --config app/Filament/pint.json",
-     "npm run lint"
- ],
-```
-
-Apply the same one-line deletion to the `test:lint` script.
-
-`pint.json` — remove `"app/Filament"` from `notPath`.
-
-`phpunit.xml` — the `<source>` block no longer needs its exclude:
-
-```diff
--        <exclude>
--            <directory>app/Filament</directory>
--        </exclude>
-```
-
-### 5. Update the tests
-
-`tests/Unit/ArchitectureTest.php` — the Laravel preset no longer needs a carve-out, and `App\Filament`
-is no longer a valid model consumer:
-
-```diff
--arch()->preset()->laravel()->ignoring([
--    'App\Providers\Filament\AdminPanelProvider',
--]);
-+arch()->preset()->laravel();
-```
-
-```diff
-     ->toOnlyBeUsedIn([
-         'Database\Factories',
-         'Database\Seeders',
-         'App\Providers',
--        'App\Filament',
-         'App\Services',
-```
-
-`tests/Feature/UserTest.php` — drop the import:
-
-```diff
--use Filament\Panel;
- use App\Models\User;
- use Database\Seeders\DatabaseSeeder;
- use Illuminate\Foundation\Testing\RefreshDatabase;
-```
-
-Delete the `canAccessPanel` block in full — all six tests exercise a method that no longer exists:
-
-```diff
--    describe('canAccessPanel', function () {
--        it('allows admin users to access panel', function () { /* ... */ });
--        it('denies normal users from accessing panel', function () { /* ... */ });
--        it('denies users without roles from accessing panel', function () { /* ... */ });
--        it('works with different panel names', function () { /* ... */ });
--        it('works with multiple panels', function () { /* ... */ });
--        it('consistently denies access for non-admin users across panels', function () { /* ... */ });
--    });
-```
-
-Delete the `getFilamentName` block in full, for the same reason:
-
-```diff
--    describe('getFilamentName', function () {
--        it('returns username as filament name', function () { /* ... */ });
--        it('returns username with numbers', function () { /* ... */ });
--        it('returns username with mixed case', function () { /* ... */ });
--        it('returns admin username correctly', function () { /* ... */ });
--    });
-```
-
-In `Traits and Interfaces`, remove the two Filament contract assertions — keep the `OAuthenticatable`
-one and every trait test:
-
-```diff
-     describe('Traits and Interfaces', function () {
--        it('implements FilamentUser interface', function () {
--            $user = new User();
--
--            expect($user)->toBeInstanceOf(Filament\Models\Contracts\FilamentUser::class);
--        });
--
--        it('implements HasName interface', function () {
--            $user = new User();
--
--            expect($user)->toBeInstanceOf(Filament\Models\Contracts\HasName::class);
--        });
--
-         it('implements OAuthenticatable interface', function () {
-```
-
-In `Integration`, drop the standalone panel test:
-
-```diff
--        it('admin user can access panel', function () {
--            $admin     = (new User())->findForPassport('admin');
--            $panel     = new Panel('admin');
--
--            $canAccess = $admin->canAccessPanel($panel);
--
--            expect($canAccess)->toBeTrue();
--        });
-```
-
-Then trim the Filament assertions out of `complete user workflow`, keeping the `findForPassport`
-and `isAdmin` coverage intact:
-
-```diff
-             // Test isAdmin
-             expect($user->isAdmin())->toBeFalse();
-
--            // Test canAccessPanel
--            $panel            = new Panel('admin');
--            expect($user->canAccessPanel($panel))->toBeFalse();
--
--            // Test getFilamentName
--            expect($user->getFilamentName())->toBe('testuser');
--
-             // Promote to admin
-             $user->assignRole('admin');
-
-             // Test isAdmin after promotion
-             expect($user->isAdmin())->toBeTrue();
--
--            // Test canAccessPanel after promotion
--            expect($user->canAccessPanel($panel))->toBeTrue();
-         });
-```
-
-And out of `admin user has all required capabilities`:
-
-```diff
-             // Test all admin capabilities
-             expect($admin->isAdmin())->toBeTrue();
--            expect($admin->canAccessPanel(new Panel('admin')))->toBeTrue();
--            expect($admin->canAccessPanel(new Panel('dashboard')))->toBeTrue();
--            expect($admin->getFilamentName())->toBe('admin');
-```
-
-Finally, `Edge Cases and Error Handling` — its `handles very long usernames` test asserts the
-boundary *through* `getFilamentName()`. The case is worth keeping, so re-point it at the attribute
-rather than deleting it:
-
-```diff
-         it('handles very long usernames', function () {
-             $longUsername = str_repeat('a', 40);
--            $user         = User::factory()->create(['username' => $longUsername]);
--
--            $filamentName = $user->getFilamentName();
--
--            expect($filamentName)->toBe($longUsername);
-+            $user         = User::factory()->create(['username' => $longUsername]);
-+
-+            expect($user->refresh()->username)->toBe($longUsername);
-         });
-```
-
-The block's other test (`handles email with unicode characters`) touches `findForPassport` only and
-needs no change. The `findForPassport`, `isAdmin` and `Model Attributes and Casting` blocks stay as
-they are, and `tests/Unit/UsernameTest.php` is Filament-independent — leave it alone.
-
-### 6. Drop the published assets
-
-They're build output, tracked only because Filament publishes into `public/`:
-
-```bash
-git rm -r --cached public/js/filament public/css/filament
-rm -rf public/js/filament public/css/filament
-```
-
-### 7. Regenerate the generated files
-
-`_ide_helper.php` and the AI guideline files (`CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.junie/`,
-`.github/copilot-instructions.md`) are generated and still reference Filament:
-
-```bash
-php artisan ide-helper:generate
-php artisan boost:install
-```
-
-### 8. Verify
-
-```bash
-composer test
-```
-
-Also delete the "To Access Filament admin panel" note from the Development Commands block above,
-and the **Admin Panel** entries in the Core Packages and Current Features sections.
 
 </details>

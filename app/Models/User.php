@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Filament\Panel;
 use Laravel\Passport\HasApiTokens;
 use Database\Factories\UserFactory;
-use Filament\Models\Contracts\HasName;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Notifications\Notifiable;
-use Filament\Models\Contracts\FilamentUser;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -18,7 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 /**
  * @mixin IdeHelperUser
  */
-final class User extends Authenticatable implements FilamentUser, HasName, OAuthenticatable
+final class User extends Authenticatable implements OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
@@ -36,16 +33,6 @@ final class User extends Authenticatable implements FilamentUser, HasName, OAuth
     public function findForPassport(string $username): ?self
     {
         return $this->where('username', $username)->orWhere('email', $username)->first();
-    }
-
-    public function getFilamentName(): string
-    {
-        return "{$this->username}";
-    }
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        return $this->isAdmin();
     }
 
     public function isAdmin(): bool
