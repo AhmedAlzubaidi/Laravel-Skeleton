@@ -64,10 +64,8 @@ composer refactor
 # Audit dependencies against the vet.json trust file
 composer vet
 
-# Start development server
+# Start development servers in separate terminals
 php artisan serve
-
-# For live updates to the admin panel, run this in a second terminal
 npm run dev
 ```
 
