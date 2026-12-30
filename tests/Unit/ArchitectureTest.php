@@ -6,9 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 arch()->preset()->php();
 arch()->preset()->skeleton();
-arch()->preset()->laravel()->ignoring([
-    'App\Providers\Filament\AdminPanelProvider',
-]);
+arch()->preset()->laravel();
 arch()->preset()->security();
 
 arch('strict types')
@@ -46,7 +44,6 @@ arch('models')
         'Database\Factories',
         'Database\Seeders',
         'App\Providers',
-        'App\Filament',
         'App\Services',
         'App\Policies',
         'App\Models',

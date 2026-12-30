@@ -54,6 +54,11 @@ describe('UserPolicy', function () {
     });
 
     describe('update method', function () {
+        it('allows a profile edit without granting role assignment', function () {
+            expect($this->policy->update($this->user1, $this->user1))->toBeTrue();
+            expect($this->policy->assignRoles())->toBeFalse();
+        });
+
         it('allows users to update their own profile', function () {
             expect($this->policy->update($this->user1, $this->user1))->toBeTrue();
         });

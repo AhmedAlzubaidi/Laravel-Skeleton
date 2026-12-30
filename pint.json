@@ -4,7 +4,6 @@
         "tests/TestCase.php",
         "bootstrap/providers.php",
         "app/Foundation/BaseData.php",
-        "app/Filament",
         "config"
     ],
     "rules": {
