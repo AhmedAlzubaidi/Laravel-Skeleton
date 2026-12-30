@@ -1,5 +1,6 @@
 <script setup>
 import { inject } from "vue";
+defineProps({ admin: Boolean });
 const { name } = inject("admin");
 </script>
 
@@ -41,7 +42,9 @@ const { name } = inject("admin");
         <span class="truncate text-xl font-bold tracking-tight">{{
             name
         }}</span>
-        <span class="border-line text-muted border-l pl-2.5 font-medium"
+        <span
+            v-if="admin"
+            class="border-line text-muted border-l pl-2.5 font-medium"
             >Admin</span
         >
     </span>

@@ -12,7 +12,12 @@ const hue = computed(() => {
 </script>
 
 <template>
-    <a class="group flex min-w-0 items-center gap-3" :href="user.editUrl">
+    <component
+        :is="user.editUrl ? 'a' : 'div'"
+        class="flex min-w-0 items-center gap-3"
+        :class="{ group: user.editUrl }"
+        :href="user.editUrl"
+    >
         <span class="avatar" aria-hidden="true" :style="{ '--hue': hue }">{{
             user.username[0].toUpperCase()
         }}</span>
@@ -25,5 +30,5 @@ const hue = computed(() => {
                 user.email
             }}</span>
         </span>
-    </a>
+    </component>
 </template>

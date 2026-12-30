@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Auth\SessionGuard;
-use App\Commands\AdminLoginCommand;
+use App\Commands\UserLoginCommand;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,9 +21,9 @@ final readonly class SessionController
         return view('admin', ['page' => 'login', 'title' => 'Sign in']);
     }
 
-    public function store(AdminLoginCommand $command, Request $request): RedirectResponse
+    public function store(UserLoginCommand $command, Request $request): RedirectResponse
     {
-        $key   = 'admin-login:'.$request->ip();
+        $key   = 'login:'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([
@@ -36,9 +36,8 @@ final readonly class SessionController
         /** @var SessionGuard $guard */
         $guard = Auth::guard('web');
 
-        if (! $guard->attemptWhen(
+        if (! $guard->attempt(
             [$field => $command->login, 'password' => $command->password],
-            fn (User $user): bool => $user->isAdmin(),
             $command->remember,
         )) {
             RateLimiter::hit($key);
@@ -49,7 +48,18 @@ final readonly class SessionController
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin.dashboard'));
+        /** @var User $user */
+        $user  = $guard->user();
+
+        if ($user->isAdmin()) {
+            return redirect()->intended(route('admin.dashboard'));
+        }
+
+        if (str_starts_with(redirect()->getIntendedUrl() ?? '', route('admin.dashboard'))) {
+            $request->session()->forget('url.intended');
+        }
+
+        return redirect()->intended(route('home'));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -58,6 +68,6 @@ final readonly class SessionController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return to_route('admin.login');
+        return to_route('login');
     }
 }

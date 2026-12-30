@@ -21,7 +21,7 @@ beforeEach(function () {
 describe('admin authorization', function () {
     it('redirects guests to sign in and remembers the target', function () {
         $this->get('/admin/users')
-            ->assertRedirectToRoute('admin.login')
+            ->assertRedirectToRoute('login')
             ->assertSessionHas('url.intended', route('admin.users.index'));
     });
 

@@ -23,7 +23,7 @@ For running tests, you'll need these PHP extensions:
 # Install PHP dependencies
 composer install
 
-# Install dependencies and build the Vue admin panel
+# Install frontend dependencies and build the welcome page and Vue panel
 npm ci
 npm run build
 
@@ -42,6 +42,8 @@ php artisan migrate
 # Seed roles (the sample admin account is only created locally and in tests)
 php artisan db:seed
 ```
+
+Open `/` to see the welcome page. Regular users return there after signing in. Admins go to `/admin` or the admin page they requested.
 
 ### Development Commands
 ```bash
@@ -340,11 +342,11 @@ describe('User Controller - Normal Users', function () {
 ```bash
 app/
 ├── Commands/...................... # Request DTOs for write operations
-│   ├── AdminLoginCommand.php
 │   ├── CreateUserCommand.php
 │   ├── DeleteUsersCommand.php
 │   ├── UpdateUserCommand.php
-│   └── UserCommand.php............ # Shared validation and role authorization
+│   ├── UserCommand.php............ # Shared validation and role authorization
+│   └── UserLoginCommand.php....... # Username or email, password and remember me
 │
 ├── Queries/....................... # Request DTOs for read operations
 │   ├── GetAdminUsersQuery.php
@@ -358,7 +360,8 @@ app/
 │
 ├── Http/
 │   ├── Controllers/
-│   │   ├── Admin/................. # Web sessions, dashboard and user management
+│   │   ├── Admin/................. # Dashboard and user management
+│   │   ├── SessionController.php.. # Shared web login and logout
 │   │   └── UserController.php..... # Passport API
 │   ├── Middleware/
 │   │   └── ForceJsonAccept.php
@@ -377,7 +380,10 @@ resources/
 ├── css/admin.css
 ├── js/admin.js.................... # Vue entry point
 ├── js/admin/...................... # Pages and shared components
-└── views/admin.blade.php.......... # Initial page data and asset loading
+└── views/
+    ├── admin.blade.php............ # Vue page data and asset loading
+    ├── authorize.blade.php........ # Passport consent
+    └── welcome.blade.php.......... # Public home page
 │
 database/
 ├── factories/..................... # Model factories
@@ -394,6 +400,7 @@ database/
 tests/
 ├── Feature/....................... # Feature tests
 │   ├── AdminSessionTest.php
+│   ├── PassportAuthorizationTest.php
 │   ├── UserControllerTest.php
 │   ├── UserResourceTest.php
 │   └── UserTest.php
@@ -408,10 +415,20 @@ tests/
 <details>
 <summary><strong>🔐 Authentication & Authorization</strong></summary>
 
-### **OAuth2 with Passport**
-- API authentication using Laravel Passport
-- Token-based authentication for API requests
-- Secure token management and revocation
+### **Web and mobile sign-in**
+
+Admins and regular users share `/login`. Laravel keeps the browser session in the `web` guard. Mobile apps use [Passport’s authorization code flow with PKCE](https://laravel.com/docs/13.x/passport#code-grant-pkce) and send bearer tokens to `/api/v1`. The same roles and policies apply to both.
+
+Register a public client once per app and environment. Replace the example URL with the exact callback URI your app handles.
+
+```bash
+php artisan passport:client --public --name="Skeleton Mobile" --redirect_uri="https://mobile.example.com/callback" --no-interaction
+```
+
+1. Configure the app with the printed client ID and registered callback URI. A public client has no client secret.
+2. Open `/oauth/authorize` in the system browser with `response_type=code`, `client_id`, `redirect_uri`, a fresh `state`, the PKCE `code_challenge` and `code_challenge_method=S256`. After sign-in, Passport resumes the authorization request.
+3. Verify the returned `state` and handle denial. On approval, send a form-encoded `POST /oauth/token` with `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code` and the original `code_verifier`.
+4. Call `GET /api/v1/user` with `Authorization: Bearer <access_token>` to load the signed-in user.
 
 ### **Role-Based Access Control**
 - **Admin Role**: Full access to all resources

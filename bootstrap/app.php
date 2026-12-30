@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Foundation\Application;
 use App\Http\Middleware\ForceJsonAccept;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,8 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [ForceJsonAccept::class]);
-        $middleware->redirectGuestsTo(fn (): string => route('admin.login'));
-        $middleware->redirectUsersTo(fn (): string => route('admin.dashboard'));
+        $middleware->redirectUsersTo(fn (Request $request): string => route(
+            $request->user('web')->isAdmin() ? 'admin.dashboard' : 'home'
+        ));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

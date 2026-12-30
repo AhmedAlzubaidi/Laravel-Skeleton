@@ -14,9 +14,28 @@ beforeEach(function () {
     $this->seed(RoleSeeder::class);
 });
 
-describe('admin sign in', function () {
+describe('home page', function () {
+    it('welcomes guests and links to the shared login', function () {
+        $this->get('/')->assertOk()
+            ->assertSeeText('Welcome to Laravel Skeleton')
+            ->assertSeeText('Ahmed Alzubaidi')
+            ->assertSee(route('login'))
+            ->assertDontSeeText('Sign out')
+            ->assertDontSeeText('Admin panel');
+    });
+
+    it('links admins to their dashboard', function () {
+        $admin = User::factory()->create()->assignRole('admin');
+
+        $this->actingAs($admin)->get('/')->assertOk()
+            ->assertSeeText('Admin panel')
+            ->assertSee(route('admin.dashboard'));
+    });
+});
+
+describe('shared sign in', function () {
     it('presents the sign in page to guests', function () {
-        $this->get('/admin/login')
+        $this->get('/login')
             ->assertViewIs('admin')
             ->assertViewHas('page', 'login');
     });
@@ -30,7 +49,7 @@ describe('admin sign in', function () {
     it('signs in an admin by username or email and remembers the session when requested', function (string $field, bool $remember) {
         $admin    = User::factory()->create()->assignRole('admin');
 
-        $response = $this->post('/admin/login', [
+        $response = $this->post('/login', [
             'login'    => $admin->{$field},
             'password' => 'password',
             ...($remember ? ['remember' => '1'] : []),
@@ -48,6 +67,24 @@ describe('admin sign in', function () {
         'email'    => ['email', true],
     ]);
 
+    it('keeps a regular user on the home page without granting admin access', function (string $start) {
+        $user = User::factory()->create()->assignRole('user');
+
+        $this->get($start);
+        $this->post('/login', ['login' => $user->email, 'password' => 'password'])
+            ->assertRedirectToRoute('home')
+            ->assertSessionMissing('url.intended');
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->get('/login')->assertRedirectToRoute('home');
+        $this->get('/')->assertOk()
+            ->assertSeeText($user->username)
+            ->assertSeeText('Sign out')
+            ->assertDontSeeText('Sign in')
+            ->assertDontSeeText('Admin panel');
+        $this->get('/admin')->assertForbidden();
+    })->with(['/', '/admin/users']);
+
     it('returns to the requested page after login', function () {
         $admin = User::factory()->create()->assignRole('admin');
 
@@ -57,26 +94,23 @@ describe('admin sign in', function () {
     });
 
     it('requires both credentials', function () {
-        $this->post('/admin/login')->assertSessionHasErrors(['login', 'password']);
+        $this->post('/login')->assertSessionHasErrors(['login', 'password']);
         $this->assertGuest();
     });
 
-    it('uses the same login error for an invalid password or an account without admin access', function (string $role, string $password) {
+    it('uses the same login error for invalid credentials regardless of role', function (string $role) {
         $user = User::factory()->create()->assignRole($role);
 
-        $this->from('/admin/login')->post('/admin/login', [
+        $this->from('/login')->post('/login', [
             'login'    => $user->username,
-            'password' => $password,
+            'password' => 'incorrect',
             'remember' => '1',
-        ])->assertRedirectToRoute('admin.login')
+        ])->assertRedirectToRoute('login')
             ->assertSessionHasErrors(['login' => __('auth.failed')])
             ->assertSessionMissing('_old_input.password')
             ->assertCookieMissing(Auth::guard('web')->getRecallerName());
         $this->assertGuest();
-    })->with([
-        'incorrect password' => ['admin', 'incorrect'],
-        'non-admin'          => ['user', 'password'],
-    ]);
+    })->with(['admin', 'user']);
 
     it('temporarily blocks login after five failed attempts', function () {
         $this->freezeTime();
@@ -88,12 +122,12 @@ describe('admin sign in', function () {
         }
 
         $credentials = ['login' => $admin->email, 'password' => 'password'];
-        $this->post('/admin/login', $credentials)
+        $this->post('/login', $credentials)
             ->assertSessionHasErrors(['login' => __('auth.throttle', ['seconds' => 60])]);
         $this->assertGuest();
 
         $this->travel(61)->seconds();
-        $this->post('/admin/login', $credentials)->assertRedirectToRoute('admin.dashboard');
+        $this->post('/login', $credentials)->assertRedirectToRoute('admin.dashboard');
         $this->assertAuthenticatedAs($admin);
     });
 });
@@ -101,8 +135,8 @@ describe('admin sign in', function () {
 it('signs out and clears the web session', function () {
     $admin = User::factory()->create()->assignRole('admin');
 
-    $this->actingAs($admin)->withSession(['private' => 'sensitive'])->post('/admin/logout')
-        ->assertRedirectToRoute('admin.login')
+    $this->actingAs($admin)->withSession(['private' => 'sensitive'])->post('/logout')
+        ->assertRedirectToRoute('login')
         ->assertSessionMissing('private');
 
     $this->assertGuest('web');

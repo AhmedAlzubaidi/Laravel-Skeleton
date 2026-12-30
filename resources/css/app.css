@@ -12,3 +12,7 @@
         "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
         "Noto Color Emoji";
 }
+
+.welcome-action {
+    @apply rounded-xl bg-[#0d6b5b] px-7 py-3 font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700 dark:bg-[#8ee2cb] dark:text-teal-950 dark:hover:bg-teal-200 dark:focus-visible:outline-teal-300;
+}

@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
-        <title>{{ $title }} · {{ config('app.name') }} Admin</title>
+        <title>{{ $title }} · {{ config('app.name') }}</title>
         @vite('resources/js/admin.js')
     </head>
     <body>
@@ -20,16 +20,18 @@
                 'errors' => $errors->getMessages(),
                 'old' => Arr::only(session()->getOldInput(), ['login', 'remember', 'username', 'email', 'roles']),
                 'links' => [
-                    'login' => route('admin.login.store'),
-                    'logout' => route('admin.logout'),
-                    'dashboard' => route('admin.dashboard'),
-                    'users' => route('admin.users.index'),
-                    'create' => route('admin.users.create'),
-                    'profile' => $account ? route('admin.users.edit', $account) : null,
+                    'login' => route('login.store'),
+                    'logout' => route('logout'),
+                    ...($account?->isAdmin() ? [
+                        'dashboard' => route('admin.dashboard'),
+                        'users' => route('admin.users.index'),
+                        'create' => route('admin.users.create'),
+                        'profile' => route('admin.users.edit', $account),
+                    ] : []),
                 ],
             ];
         @endphp
         <div id="admin" data-admin="{{ Js::encode($admin) }}"></div>
-        <noscript>Enable JavaScript to use the admin panel.</noscript>
+        <noscript>Enable JavaScript to continue.</noscript>
     </body>
 </html>

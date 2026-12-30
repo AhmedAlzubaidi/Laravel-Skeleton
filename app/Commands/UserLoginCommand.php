@@ -6,7 +6,7 @@ namespace App\Commands;
 
 use App\Foundation\BaseData;
 
-final class AdminLoginCommand extends BaseData
+final class UserLoginCommand extends BaseData
 {
     public function __construct(
         public string $login,

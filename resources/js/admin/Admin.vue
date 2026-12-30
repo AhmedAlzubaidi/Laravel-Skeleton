@@ -1,5 +1,6 @@
 <script setup>
 import { inject, onMounted, ref } from "vue";
+import Authorize from "./Authorize.vue";
 import Brand from "./Brand.vue";
 import Dashboard from "./Dashboard.vue";
 import Icon from "./Icon.vue";
@@ -33,13 +34,14 @@ function closeMenu(event) {
 
 <template>
     <main
-        v-if="page === 'login'"
+        v-if="page === 'login' || page === 'authorize'"
         class="relative grid min-h-dvh place-items-center px-5 py-20 sm:px-8"
     >
         <div class="absolute top-5 right-5 sm:top-7 sm:right-8">
             <ThemeSwitch v-model="theme" />
         </div>
-        <Login />
+        <Login v-if="page === 'login'" />
+        <Authorize v-else v-bind="props" />
     </main>
     <div
         v-else
@@ -61,7 +63,7 @@ function closeMenu(event) {
                     :href="links.dashboard"
                     class="flex min-w-0 max-w-[calc(100%-5rem)] items-center md:max-w-[32%]"
                 >
-                    <Brand />
+                    <Brand admin />
                 </a>
                 <nav
                     aria-label="Main"
